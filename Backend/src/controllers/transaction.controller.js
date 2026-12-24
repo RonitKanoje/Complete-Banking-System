@@ -1,7 +1,7 @@
 const transactionModel = require("../models/transaction.model");
 const ledgerModel = require("../models/ledger.model");
 const emailService = require("../services/email.service");
-const accountModel = require("../models/account.model");
+const { accountModel } = require("../models/account.model");
 const mongoose = require("mongoose");
 
 /**
@@ -32,7 +32,7 @@ async function createTransaction(req, res) {
     });
   }
 
-  const fromUSerAccount = await accountModel.findOne({
+  const fromUserAccount = await accountModel.findOne({
     _id: fromAccount,
   });
 
@@ -40,7 +40,7 @@ async function createTransaction(req, res) {
     _id: toAccount,
   });
 
-  if (!fromAccount || !toUserAccount) {
+  if (!fromUserAccount || !toUserAccount) {
     return res.status(400).json({
       message: "Invalid fromAccount or toAccount",
     });
@@ -80,7 +80,10 @@ async function createTransaction(req, res) {
   /**
    * - 3. Check account status
    */
-  if (fromAccount.status != "ACTIVE" || toAccount.status != "ACTIVE") {
+  if (
+    fromUserAccount.status !== "ACTIVE" ||
+    toUserAccount.status !== "ACTIVE"
+  ) {
     return res.status(400).json({
       message: "Both fromAccount or toAccount must be ACTIVE",
     });
@@ -89,7 +92,7 @@ async function createTransaction(req, res) {
    * 4. Derive sender balance from the ledger
    */
 
-  const balance = await fromUSerAccount.getBalance();
+  const balance = await fromUserAccount.getBalance();
 
   if (balance < amount) {
     return res.status(400).json({
@@ -153,9 +156,91 @@ async function createTransaction(req, res) {
 
   return res.status(201).json({
     message: "Transaction completed successfully",
+    transaction: transaction,
+  });
+}
+
+async function createInitialFundsTransaction(req, res) {
+  const { toAccount, amount, idempotencyKey, fromAccount } = req.body || {};
+
+  if (!toAccount || !amount || !idempotencyKey) {
+    return res.status(400).json({
+      message: "toAccount, amount and idempotencyKey are required",
+    });
+  }
+
+  const toUserAccount = await accountModel.findOne({ _id: toAccount });
+
+  if (!toUserAccount) {
+    return res.status(404).json({
+      message: "To account not found",
+    });
+  }
+
+  const fromUserAccount = await accountModel.findOne({
+    systemUser: true,
+    user: req.user._id,
+  });
+
+  if (!fromUserAccount) {
+    return res.status(404).json({
+      message: "System user account not found",
+    });
+  }
+
+  if (amount <= 0) {
+    return res.status(400).json({
+      message: "Amount must be greater than zero",
+    });
+  }
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  const transaction = await transactionModel.create(
+    {
+      fromAccount: fromUserAccount._id,
+      toAccount,
+      amount,
+      idempotencyKey,
+      status: "PENDING",
+    },
+    { session },
+  );
+
+  const debitLedgerEntry = await ledgerModel.create(
+    {
+      account: fromUserAccount._id,
+      amount: amount,
+      transaction: transaction._id,
+      type: "DEBIT",
+    },
+    { session },
+  );
+
+  const creditLedgerEntry = await ledgerModel.create(
+    {
+      account: toAccount,
+      amount: amount,
+      transaction: transaction._id,
+      type: "CREDIT",
+    },
+    { session },
+  );
+
+  transaction.status = "COMPLETED";
+  await transaction.save({ session });
+
+  await session.commitTransaction();
+  session.endSession();
+
+  return res.status(201).json({
+    message: "Initial funds transaction completed successfully",
+    transaction: transaction,
   });
 }
 
 module.exports = {
   createTransaction,
+  createInitialFundsTransaction,
 };

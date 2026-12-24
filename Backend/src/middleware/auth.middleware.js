@@ -29,9 +29,26 @@ async function authSystemUserMiddleware(req, res, next) {
 
   if(!token) {
     return res.status(401).json({
-      message: "Unauthorizf"
+      message: "Unauthorized: Token is missing"
     })
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    if (!decoded.is_system_user) {
+      return res.status(403).json({
+        message: "Forbidden: Only system users can access this route",
+      });
+    }
+
+    req.user = decoded;
+    return next();
+  } catch (error) {
+    return res.status(401).json({
+      message: "Token is Invalid",
+    });
   }
 }
 
-module.exports = { authMiddleWare };
+module.exports = { authMiddleWare , authSystemUserMiddleware };

@@ -35,11 +35,11 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.pre("save", async function name() {
-  // before saving the data into database run this function
+  // before saving the data into database run this function basically pre saved middleware
   if (!this.isModified("password")) {
     return;
   }
-  const hash = await bcrypt.hash(this.password, 10);
+  const hash = await bcrypt.hash(this.password, 10); // 10 is the salt rounds
   this.password = hash;
 
   return;

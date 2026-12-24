@@ -1,6 +1,7 @@
 require("dotenv").config();
 const nodemailer = require("nodemailer");
 
+// to communicate with gmail smtp server we need to create a transporter object which will have all the configuration details
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
@@ -37,7 +38,7 @@ const sendEmail = async (to, subject, text, html) => {
   } catch (error) {
     console.error("Error sending email:", error);
   }
-};
+}; 
 
 async function sendRegistrationEmail(userEmail, name) {
   const subject = "Welcome to Banking System!";

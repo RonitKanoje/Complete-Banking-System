@@ -73,7 +73,7 @@ accountSchema.methods.getBalance = async function () {
     },
   ]);
 
-  return balanceData[0] || 0;
+  return balanceData[0]?.balance || 0;
 };
 
 const accountModel = mongoose.model("Account", accountSchema);

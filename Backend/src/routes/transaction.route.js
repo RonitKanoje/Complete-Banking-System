@@ -20,6 +20,10 @@ transactionRoutes.post(
  * - Create inital funds transaction from system user
  */
 
-transactionRoutes.post("/system/initial-funds",authMiddleware.authMiddleWare,tra)
+transactionRoutes.post(
+  "/system/initial-funds",
+  authMiddleware.authSystemUserMiddleware,
+  transactionController.createInitialFundsTransaction,
+);
 
 module.exports = transactionRoutes;
