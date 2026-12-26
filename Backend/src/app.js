@@ -15,6 +15,12 @@ const authRouter = require("./routes/auth.route");
 const accountRouter = require("./routes/account.routes");
 const transactionRoutes = require("./routes/transaction.route");
 
+app.get("/", (req, res) => {
+  res.status(200).json({
+    message: "Welcome to Banking System API",
+  });
+});
+
 /**
  * - Use routes
  */

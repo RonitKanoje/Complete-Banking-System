@@ -1,11 +1,19 @@
 const userModel = require("../models/user.model");
 const jwt = require("jsonwebtoken");
+const tokenBlacklistModel = require("../models/backlist.model");
 
 async function authMiddleWare(req, res, next) {
   const token = req.cookies.token || req.headers.authorization?.split(" ")[1];
   if (!token) {
     return res.status(401).json({
       message: "Unauthorized access token is missing",
+    });
+  }
+
+  const isBlacklisted = await tokenBlacklistModel.findOne({ token });
+  if (isBlacklisted) {
+    return res.status(401).json({
+      message: "Unauthorized access token is blacklisted",
     });
   }
 
@@ -27,10 +35,17 @@ async function authMiddleWare(req, res, next) {
 async function authSystemUserMiddleware(req, res, next) {
   const token = req.cookies.token || req.headers.authorization?.split(" ")[1];
 
-  if(!token) {
+  if (!token) {
     return res.status(401).json({
-      message: "Unauthorized: Token is missing"
-    })
+      message: "Unauthorized: Token is missing",
+    });
+  }
+
+  const isBlacklisted = await tokenBlacklistModel.findOne({ token });
+  if (isBlacklisted) {
+    return res.status(401).json({
+      message: "Unauthorized access token is blacklisted",
+    });
   }
 
   try {
@@ -51,4 +66,4 @@ async function authSystemUserMiddleware(req, res, next) {
   }
 }
 
-module.exports = { authMiddleWare , authSystemUserMiddleware };
+module.exports = { authMiddleWare, authSystemUserMiddleware };

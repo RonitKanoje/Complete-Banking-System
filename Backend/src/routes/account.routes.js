@@ -16,4 +16,28 @@ router.post(
   accountController.createAccountController,
 );
 
+/**
+ * - GET /api/accounts
+ * - Get all accounts of the user
+ * - Protected Route
+ */
+
+router.get(
+  "/",
+  authMiddleware.authMiddleWare,
+  accountController.getAllAccountsController,
+);
+
+/**
+ * - GET /api/accounts/balance/:accountId
+ * - Get account balance of the user
+ * - Protected Route
+ */
+
+router.get(
+  "/balance/:accountId",
+  authMiddleware.authMiddleWare,
+  accountController.getAccountBalanceController,
+);
+
 module.exports = router;
